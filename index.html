@@ -101,8 +101,10 @@ header button{display:inline-grid;place-items:center;vertical-align:middle;color
 <link rel="apple-touch-icon" href="icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Zettelfrei">
+<style>#login{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;justify-content:center;gap:12px;padding:32px;max-width:28rem;margin:auto}#login input{width:100%;flex:none}</style>
 </head>
 <body>
+<div id="login" hidden><h1>Zettelfrei</h1><input id="mail" type="email" placeholder="E-Mail" autocomplete="username"><input id="pw" type="password" placeholder="Passwort / Password" autocomplete="current-password"><button id="go">Anmelden / Sign in</button><p id="msg"></p></div>
 <main>
 <header><h1 id="title"></h1><span><button id="photo" aria-label="Foto / Photo" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button> <button id="gear" aria-label="Einstellungen / Settings"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button></span></header>
 <p id="status">Verbinde …</p>
@@ -116,7 +118,46 @@ header button{display:inline-grid;place-items:center;vertical-align:middle;color
 <div id="list"></div>
 <button id="clear">Erledigte entfernen</button>
 </main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
+async function connect(){
+  const box=document.getElementById("login"),msg=document.getElementById("msg");
+  if(!window.supabase){box.hidden=false;msg.textContent="Keine Verbindung. Bitte neu laden.";return new Promise(()=>{})}
+  const sb=window.supabase.createClient("https://cporxsstesyvawhiihxb.supabase.co","sb_publishable_O7Is5VlPDoLNn_h2nolTIw_9WYEEutw");
+  await new Promise(done=>{
+    const check=async()=>{
+      const{data,error}=await sb.rpc("is_member");
+      if(data===true){box.hidden=true;done();return true}
+      box.hidden=false;msg.textContent=error?"Fehler: "+error.message:"Diese Adresse ist nicht freigegeben.";await sb.auth.signOut();
+    };
+    document.getElementById("go").onclick=async()=>{
+      msg.textContent="…";
+      const{error}=await sb.auth.signInWithPassword({email:document.getElementById("mail").value.trim(),password:document.getElementById("pw").value});
+      if(error)msg.textContent="Anmeldung fehlgeschlagen: "+error.message;else check();
+    };
+    sb.auth.getSession().then(({data})=>{if(data.session)check();else box.hidden=false});
+  });
+  const listeners={};
+  async function load(name){
+    const l=listeners[name];if(!l)return;
+    const{data,error}=await sb.from("docs").select("id,data").eq("collection",name);
+    if(error){l.fail(error);return}
+    l.next({docs:data.map(x=>({id:x.id,data:()=>x.data})),metadata:{fromCache:false}});
+  }
+  const all=()=>Object.keys(listeners).forEach(load);
+  sb.channel("docs").on("postgres_changes",{event:"*",schema:"public",table:"docs"},all).subscribe(x=>{if(x==="SUBSCRIBED")all()});
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)all()});
+  window.addEventListener("online",all);
+  return{
+    collection:name=>({onSnapshot(next,fail){listeners[name]={next,fail};load(name)}}),
+    doc(path){
+      const[collection,id]=path.split("/");
+      const run=async q=>{const{error}=await q;if(error)throw error;load(collection)};
+      return{set:data=>run(sb.from("docs").upsert({collection,id,data})),delete:()=>run(sb.from("docs").delete().match({collection,id}))};
+    }
+  };
+}
+
 const DEF=[
 ["Obst","Fruit","apfel,äpfel,banane,birne,orange,mandarine,zitrone,traube,beeren,erdbeere,kirsche,pfirsich,pflaume,mango,ananas,kiwi,melone,avocado,apple,banana,pear,lemon,grapes,berries,strawberry,peach"],
 ["Gemüse","Vegetables","tomate,tomaten,gurke,paprika,salat,karotte,karotten,möhre,möhren,kartoffel,kartoffeln,zwiebel,zwiebeln,knoblauch,zucchini,aubergine,brokkoli,blumenkohl,kohl,lauch,spinat,pilze,champignons,ingwer,kürbis,gemüse,petersilie,basilikum,tomato,tomatoes,cucumber,pepper,lettuce,carrot,carrots,potato,potatoes,onion,onions,garlic,broccoli,spinach,mushrooms"],
@@ -381,7 +422,7 @@ function webSpeech(){
 if(!window.claude)$("recipe").hidden=false;
 render();
 (async()=>{
-  try{db=window.claude?await window.claude.use("db"):null}catch(e){db=null}
+  db=await connect();
   if(db){
     db.collection("items").onSnapshot(s=>{items={};s.docs.forEach(d=>items[d.id]=d.data());if(state!=="fail")state="sync";render()},failed);
     db.collection("learned").onSnapshot(s=>s.docs.forEach(d=>{const v=d.data();learned[v.key]=v.cat}),()=>{});
