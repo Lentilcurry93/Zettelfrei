@@ -157,6 +157,7 @@ function amount(q){
   const m=String(q||"1").trim().match(/^(\d+(?:[.,]\d+)?)\s*(.*)$/);if(!m)return null;
   let n=parseFloat(m[1].replace(",",".")),u=m[2].toLowerCase();
   if(["","x","×","stk","stück"].includes(u))u="Stk";if(u==="liter")u="l";if(["packung","packungen","pck"].includes(u))u="Pck";
+  if(u==="el")u="EL";if(u==="tl")u="TL";
   return{n,u};
 }
 function sum(a,b){
@@ -312,6 +313,7 @@ async function recipe(text,file,box){
   }catch(e){box.replaceChildren(el("p",t("nophoto")))}
 }
 $("recipe").onclick=()=>{
+  if(!sample){localRecipe();return}
   if(!$("panel").hidden){$("panel").hidden=true;return}
   const area=el("textarea"),go=el("button",t("read")),shot=el("button",t("shot")),file=el("input"),box=el("div"),row=el("div");
   area.rows=4;area.placeholder=t("paste");file.type="file";file.accept="image/*";file.hidden=true;row.className="row";
@@ -346,6 +348,37 @@ function theme(){
 system.addEventListener("change",theme);
 new MutationObserver(theme).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
 theme();
+function parseLines(text){
+  let lines=text.split(/\n|;/);if(lines.length===1)lines=text.split(/,(?!\d)/);
+  const num="(?:\\d+(?:[.,\\/]\\d+)?|[½¼¾])",unit="(?:kg|g|ml|l|liter|EL|TL|Prisen?|Stk|Stück|Pck\\.?|Packung(?:en)?|Dosen?|Bund|Zehen?|Becher|Glas|x|×)";
+  const re=new RegExp("^("+num+"(?:\\s*"+unit+"(?=\\s))?)\\s+(.+)$","i");
+  return lines.map(x=>x.trim().replace(/^(?:[-•*▢□◦]|\d+\.\s)\s*/,"")).filter(x=>x&&x.length<=60&&!x.endsWith(":")).map(x=>{
+    const m=x.match(re);return{name:(m?m[2]:x).replace(/[.]$/,""),qty:m?m[1]:""};
+  });
+}
+function localRecipe(){
+  if(!$("panel").hidden){$("panel").hidden=true;return}
+  const de=lang==="de",area=el("textarea"),go=el("button",t("read")),box=el("div");
+  area.rows=6;area.placeholder=t("paste");
+  const hint=el("p",de?"Eine Zutat pro Zeile. Zettel oder Rezept fotografiert? In der Fotos-App den Text markieren, kopieren und hier einfügen.":"One item per line. Took a photo? Select the text in the Photos app, copy it and paste it here.");
+  go.onclick=()=>{
+    const rows=parseLines(area.value).map(x=>{const l=el("label"),c=el("input");c.type="checkbox";c.checked=true;l.append(c,el("span",`${x.qty} ${x.name}`.trim()));return{l,c,x}});
+    if(!rows.length)return;
+    const take=el("button",t("take"));
+    take.onclick=()=>{for(const{c,x}of rows)if(c.checked)addItem(x.name,x.qty.slice(0,12),guess(x.name));$("panel").hidden=true};
+    box.replaceChildren(...rows.map(v=>v.l),take);
+  };
+  $("panel").replaceChildren(hint,area,go,box);$("panel").hidden=false;
+}
+function webSpeech(){
+  const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R)return null;
+  const rec=new R();let final=()=>{},state=()=>{};
+  rec.onresult=e=>final({text:e.results[0][0].transcript});
+  rec.onstart=()=>state({state:"listening"});rec.onend=()=>state({state:"idle"});
+  rec.onerror=()=>{$("status").textContent=t("keys");$("name").focus()};
+  return{start:async()=>{rec.lang=lang==="de"?"de-DE":"en-US";rec.start()},stop:()=>rec.stop(),onFinal:f=>final=f,onState:f=>state=f};
+}
+if(!window.claude)$("recipe").hidden=false;
 render();
 (async()=>{
   try{db=window.claude?await window.claude.use("db"):null}catch(e){db=null}
@@ -359,7 +392,7 @@ render();
   }
   $("add").disabled=false;
   try{sample=window.claude?await window.claude.use("sample"):null;if(sample){$("recipe").hidden=false;if((await sample.limits()).images)$("photo").hidden=false}}catch(e){}
-  try{dict=window.claude?await window.claude.use("dictation"):null;if(dict){
+  try{dict=window.claude?await window.claude.use("dictation"):webSpeech();if(dict){
     dict.onFinal(({text})=>{$("name").value=($("name").value+" "+text).trim();$("cat").value=guess($("name").value)});
     dict.onState(({state:x})=>{listening=x==="listening";$("mic").textContent=t(listening?"stop":"mic")});
   }}catch(e){}
