@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Einkaufsliste</title>
+<meta name="claude:search" content="Gemeinsame Einkaufsliste für Aldi, Rewe und DM. Artikel eintragen, automatisch nach Kategorien sortieren, abhaken und mit anderen synchronisieren.">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@300;400;500&display=swap');
+:root{color-scheme:light;--bg:#fff;--card:#fff;--fg:#36322c;--mute:#756d62;--acc:#1f844a;--on:#fff;--line:#e8e5df}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:light;--bg:#fff;--card:#fff;--fg:#36322c;--mute:#756d62;--acc:#1f844a;--on:#fff;--line:#e8e5df}}
+:root[data-theme=dark]{color-scheme:light;--bg:#fff;--card:#fff;--fg:#36322c;--mute:#756d62;--acc:#1f844a;--on:#fff;--line:#e8e5df}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.4 system-ui,sans-serif}
+main{max-width:34rem;margin:auto;padding:16px}
+h1{margin:0;font-size:1.5rem}
+h2{font-size:.85rem;color:var(--mute);margin:18px 0 6px}
+p{color:var(--mute);font-size:.85rem;margin:4px 0 12px}
+button,input,select{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px}
+nav,form{display:flex;gap:8px;margin-bottom:8px}
+nav button{flex:1}
+nav button[aria-pressed=true],form button{background:var(--acc);color:var(--on);font-weight:600}
+input[type=text]{flex:1;min-width:0}
+select{width:100%}
+ul{list-style:none;margin:0;padding:0;background:var(--card);border-radius:12px}
+li{display:flex;align-items:center;border-bottom:1px solid var(--line);padding:0 6px 0 12px}
+li:last-child{border:0}
+label{flex:1;display:flex;gap:12px;padding:12px 0;overflow-wrap:anywhere}
+label input{width:20px;height:20px;accent-color:var(--acc);flex:none}
+.done span{text-decoration:line-through;color:var(--mute)}
+li button{border:0;color:var(--mute)}
+#clear{margin-top:16px}
+h1{letter-spacing:-.02em;font-size:1.8rem}
+ul,#list ul{box-shadow:0 4px 16px #0000000d}
+button,input,select,textarea{border-radius:14px}
+textarea{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);padding:10px;width:100%}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+nav{overflow-x:auto}nav button{white-space:nowrap;border-radius:99px}
+.row{display:flex;gap:8px;margin:8px 0}.row input{flex:1;min-width:0}
+[hidden]{display:none!important}
+#form #qty{flex:none;width:5.5rem}#recipe,#mic{flex:1}
+body{font-family:'Zen Kaku Gothic New',system-ui,sans-serif}
+main{padding:24px 20px}
+h1{font-weight:500;letter-spacing:-.04em;font-size:2.6rem}
+h2{font-weight:500;font-size:.95rem;margin:26px 4px 8px;color:var(--fg)}
+button,input,select,textarea{border-radius:16px;min-height:48px}
+input,select,textarea{border-color:transparent;background:var(--card)}
+label input{min-height:0}
+button{transition:transform .12s}button:active{transform:scale(.96)}
+nav{background:var(--line);padding:4px;border-radius:99px;gap:4px;margin:12px 0 16px}
+nav button{border:0;border-radius:99px;background:transparent;min-height:42px}
+nav button[aria-pressed=true]{background:var(--acc);color:var(--on);font-weight:500}
+form button{background:var(--acc);color:var(--on);border:0;border-radius:99px;min-width:48px;font-weight:500}
+ul,#list ul{box-shadow:0 8px 28px #36322c12;border:0;border-radius:24px;overflow:hidden}
+li{min-height:60px;padding-left:18px}
+label input[type=checkbox]{appearance:none;width:24px;height:24px;border:2px solid var(--acc);border-radius:50%}
+label input[type=checkbox]:checked{background:var(--acc);box-shadow:inset 0 0 0 4px var(--card)}
+#mic,#recipe{border:0;background:var(--line)}
+li button{background:transparent}
+header button{background:var(--card);border:0;border-radius:50%;width:48px;filter:grayscale(1)}
+#form{flex-wrap:nowrap;gap:6px}#form>*{height:50px;margin:0;padding:0 10px}#form #name{flex:1;min-width:0;width:0}#form #qty{flex:none;width:3.8rem;text-align:center}#form #unit{flex:none;width:4.4rem;padding:0 4px}#form button{flex:none;width:48px;min-width:48px;padding:0}
+#title::before{content:"";display:inline-block;width:.7em;height:.7em;margin-right:10px;background:var(--acc);-webkit-mask:var(--cart) center/contain no-repeat;mask:var(--cart) center/contain no-repeat;--cart:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 3h3l3 12h10l3-8H6'/%3E%3Ccircle cx='9' cy='20' r='1.3'/%3E%3Ccircle cx='17' cy='20' r='1.3'/%3E%3C/svg%3E")}
+nav{background:none;padding:0;gap:8px;margin:12px 0 16px}
+nav button{border:0;background:var(--tint,#e6f3eb);color:var(--acc);border-radius:99px;min-height:44px}
+input,select,textarea{border:1px solid var(--line)}
+header button{border:1px solid var(--line)!important}
+#form{margin-bottom:8px}
+body[data-skin=nordic]{--bg:#fff;--card:#fff;--fg:#1f2a37;--mute:#5f6b7a;--acc:#2563a8;--on:#fff;--line:#e2e8f0;--tint:#e8f1fa}
+body[data-skin=terra]{--bg:#fffaf6;--card:#fff;--fg:#3d2c25;--mute:#7d685e;--acc:#b0512f;--on:#fff;--line:#eee0d6;--tint:#fbeae2}
+body[data-skin=lavender]{--bg:#fbfaff;--card:#fff;--fg:#2d2940;--mute:#6b6680;--acc:#6b4fc0;--on:#fff;--line:#e8e4f4;--tint:#efebfb}
+body[data-skin=night]{color-scheme:dark;--bg:#121413;--card:#1d201e;--fg:#eef1ee;--mute:#9da59f;--acc:#6ddc8e;--on:#0d2114;--line:#313633;--tint:#1f2e24}
+body{color:var(--fg)}
+.cfg :is(nav,#form,#cat,.row:has(#mic),#panel,#list,#clear){display:none!important}
+.card{border:1px solid var(--line);border-radius:20px;margin:12px 0;padding:0 16px}
+summary{cursor:pointer;padding:16px 0;list-style:none}summary::-webkit-details-marker{display:none}
+.card>summary{display:flex;flex-direction:column}.card>summary small{color:var(--mute)}
+.card[open]{padding-bottom:16px}
+h3{font-size:.8rem;color:var(--mute);margin:16px 0 8px;font-weight:500}
+.seg,.swatches{display:flex;flex-wrap:wrap;gap:8px}.seg button,.swatches button{flex:1}
+.swatches button::before{content:"";display:block;width:28px;height:28px;border-radius:50%;background:var(--dot);margin:0 auto 4px}
+#settings [aria-pressed=true]{border:2px solid var(--acc);color:var(--acc);font-weight:500}
+.line{display:flex;align-items:center;gap:8px;min-height:52px;border-top:1px solid var(--line)}.line span{flex:1}
+.line b{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--tint,#e6f3eb);color:var(--acc);font-size:.8rem}
+.sub{border-top:1px solid var(--line)}.sub summary{padding:14px 0}.sub>:not(summary){width:100%;margin-bottom:8px}
+.cfg .row{margin-bottom:0}
+header button{display:inline-grid;place-items:center;vertical-align:middle;color:var(--fg)}
+.cfg #title{font-size:1.8rem}
+.card{border-radius:14px;margin:10px 0}
+.card>summary{display:grid;grid-template-columns:1fr auto;column-gap:12px;align-items:center}
+.card>summary strong{font-weight:500}.card>summary small{grid-column:1;font-size:.8rem}
+.card>summary::after{content:"";grid-column:2;grid-row:1/3;width:8px;height:8px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg)}
+.card[open]>summary::after{transform:rotate(225deg)}
+.card[open]>summary{border-bottom:1px solid var(--line)}
+.seg{background:color-mix(in srgb,var(--mute) 12%,transparent);padding:3px;border-radius:12px;gap:2px}
+#settings .seg button{border:0;border-radius:10px;background:transparent;min-height:40px;color:var(--fg)}
+#settings .seg [aria-pressed=true]{background:var(--card);box-shadow:0 1px 4px #0002}
+#settings button,#settings input,#settings textarea,#settings select{border-radius:10px}
+.swatches button{background:var(--card);border:1px solid var(--line);font-size:.75rem;padding:10px 2px}
+</style>
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Zettelfrei">
+</head>
+<body>
+<main>
+<header><h1 id="title"></h1><span><button id="photo" aria-label="Foto / Photo" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button> <button id="gear" aria-label="Einstellungen / Settings"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button></span></header>
+<p id="status">Verbinde …</p>
+<nav id="tabs"></nav>
+<form id="form"><input type="text" id="name" placeholder="z. B. Äpfel" maxlength="60" autocomplete="off" aria-label="Artikel"><input type="text" id="qty" inputmode="decimal" maxlength="12" autocomplete="off"><select id="unit" aria-label="Einheit / Unit"><option value="">–</option><option>Stk</option><option>g</option><option>kg</option><option>ml</option><option>l</option><option>Pck</option></select><button disabled id="add">＋</button></form>
+<select id="cat" aria-label="Kategorie"></select>
+<div><input type="file" id="file" accept="image/*" capture="environment" hidden></div>
+<div class="row"><button id="mic">🎤</button><button id="recipe" hidden>📖</button></div>
+<div id="panel" hidden></div>
+<div id="settings" hidden></div>
+<div id="list"></div>
+<button id="clear">Erledigte entfernen</button>
+</main>
+<script>
+const DEF=[
+["Obst","Fruit","apfel,äpfel,banane,birne,orange,mandarine,zitrone,traube,beeren,erdbeere,kirsche,pfirsich,pflaume,mango,ananas,kiwi,melone,avocado,apple,banana,pear,lemon,grapes,berries,strawberry,peach"],
+["Gemüse","Vegetables","tomate,tomaten,gurke,paprika,salat,karotte,karotten,möhre,möhren,kartoffel,kartoffeln,zwiebel,zwiebeln,knoblauch,zucchini,aubergine,brokkoli,blumenkohl,kohl,lauch,spinat,pilze,champignons,ingwer,kürbis,gemüse,petersilie,basilikum,tomato,tomatoes,cucumber,pepper,lettuce,carrot,carrots,potato,potatoes,onion,onions,garlic,broccoli,spinach,mushrooms"],
+["Brot & Backwaren","Bakery","brot,brötchen,toast,baguette,croissant,brezel,kuchen,wraps,bread,rolls,cake"],
+["Kühlregal","Chilled","milch,butter,käse,joghurt,quark,sahne,schmand,frischkäse,mozzarella,feta,eier,margarine,hefe,tofu,pudding,milk,cheese,yogurt,cream,eggs"],
+["Fleisch & Fisch","Meat & fish","fleisch,hackfleisch,hack,hähnchen,pute,wurst,schinken,salami,würstchen,lachs,fisch,thunfisch,steak,schnitzel,meat,chicken,turkey,sausage,ham,salmon,fish,tuna"],
+["Tiefkühl","Frozen","fischstäbchen,pizza,pommes,eis,tiefkühlgemüse,rahmspinat,ice cream,fries"],
+["Konserven & Gläser","Cans & jars","dose,dosen,konserven,passierte,tomatenmark,mais,bohnen,kichererbsen,linsen,pesto,oliven,marmelade,honig,nutella,senf,ketchup,mayonnaise,sauce,soße,beans,lentils,jam,honey"],
+["Vorrat & Gewürze","Pantry","nudeln,spaghetti,reis,mehl,zucker,salz,pfeffer,öl,essig,müsli,haferflocken,backpulver,gewürz,brühe,couscous,pasta,rice,flour,sugar,salt,oil,oats"],
+["Snacks & Süßes","Snacks & sweets","schokolade,chips,kekse,gummibärchen,nüsse,riegel,cracker,chocolate,cookies,nuts"],
+["Getränke","Drinks","wasser,saft,cola,limo,limonade,bier,wein,sekt,kaffee,tee,sirup,water,juice,beer,wine,coffee,tea"],
+["Drogerie & Pflege","Personal care","shampoo,spülung,duschgel,seife,zahnpasta,zahnbürste,deo,creme,rasierer,tampons,binden,pflaster,vitamine,soap,toothpaste,toothbrush"],
+["Haushalt","Household","toilettenpapier,klopapier,küchenrolle,taschentücher,waschmittel,spülmittel,reiniger,schwamm,müllbeutel,alufolie,backpapier,batterien,toilet paper,detergent,batteries"],
+["Baby & Tier","Baby & pets","windeln,feuchttücher,babynahrung,katzenfutter,hundefutter,katzenstreu,diapers,cat food,dog food"],
+["Sonstiges","Other",""]].map(([id,en,kw])=>({id,de:id,en,kw}));
+const T={de:{qty:"Menge",mic:"🎤 Sprechen",stop:"⏹ Stopp",keys:"Tippe auf das Mikrofon deiner Tastatur und sprich.",recipe:"📖 Rezept / Zettel",paste:"Rezept oder Liste hier einfügen",read:"Text auswerten",shot:"📷 Foto auswerten",take:"Ausgewählte hinzufügen",skip:"Nicht vegetarisch, weggelassen: ",order:"Laufweg",title:"Zettelfrei",ph:"z. B. Äpfel",add:"Hinzufügen",clear:"Erledigte entfernen",photo:"📷 Foto erfassen",busy:"Erkenne Produkt …",check:"Bitte prüfen und hinzufügen",nophoto:"Nicht erkannt. Bitte erneut versuchen oder eintippen.",sync:"Wird automatisch synchronisiert",local:"Nur auf diesem Gerät gespeichert",fail:"Speichern nicht möglich. Fehlen Schreibrechte?",empty:"Noch nichts notiert.",stores:"Geschäfte",cats:"Kategorien",ns:"Neues Geschäft",nc:"Neue Kategorie",kw:"Lebensmittel, mit Komma getrennt",del:"Löschen",sure:"Wirklich?",used:"Erst die Artikel dieses Geschäfts entfernen."},
+en:{qty:"Qty",mic:"🎤 Speak",stop:"⏹ Stop",keys:"Tap the microphone on your keyboard and speak.",recipe:"📖 Recipe / note",paste:"Paste a recipe or list here",read:"Read text",shot:"📷 Read photo",take:"Add selected",skip:"Not vegetarian, left out: ",order:"Aisle order",title:"Zettelfrei",ph:"e.g. apples",add:"Add",clear:"Remove checked",photo:"📷 Capture photo",busy:"Identifying product …",check:"Please check and add",nophoto:"Not recognised. Try again or type it.",sync:"Syncs automatically",local:"Saved on this device only",fail:"Could not save. Missing edit rights?",empty:"Nothing listed yet.",stores:"Stores",cats:"Categories",ns:"New store",nc:"New category",kw:"Foods, separated by commas",del:"Delete",sure:"Sure?",used:"Remove this store’s items first."}};
+const $=id=>document.getElementById(id),norm=s=>s.trim().toLowerCase(),uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+let cfg={stores:["Aldi","Rewe","DM"],cats:DEF},store="Aldi",items={},learned={},db=null,ready=false,manual=false,dict=null,listening=false,way="Aldi",lang="de",state="local",sample=null;
+try{lang=localStorage.getItem("lang")==="en"?"en":"de"}catch(e){}
+const t=k=>T[lang][k],cname=c=>c[lang]||c.name,has=id=>cfg.cats.some(c=>c.id===id);
+function guess(n){
+  n=norm(n);if(has(learned[n]))return learned[n];
+  let best="Sonstiges",score=0;
+  for(const c of cfg.cats)for(const k of c.kw.split(",").map(norm)){
+    if(!k)continue;
+    let s=0;
+    if(n===k||n.split(" ").includes(k))s=300+k.length;
+    else if(k.length>2&&(n.endsWith(k)||n.endsWith(k+"n")))s=200+k.length;
+    else if(k.length>3&&n.includes(k))s=100+k.length;
+    if(s>score){score=s;best=c.id}
+  }
+  return best;
+}
+function el(tag,text){const e=document.createElement(tag);if(text)e.textContent=text;return e}
+function sorted(s){const o=(cfg.order||{})[s]||[],at=c=>{const i=o.indexOf(c.id);return i<0?999:i};return[...cfg.cats].sort((a,b)=>at(a)-at(b))}
+function amount(q){
+  const m=String(q||"1").trim().match(/^(\d+(?:[.,]\d+)?)\s*(.*)$/);if(!m)return null;
+  let n=parseFloat(m[1].replace(",",".")),u=m[2].toLowerCase();
+  if(["","x","×","stk","stück"].includes(u))u="Stk";if(u==="liter")u="l";if(["packung","packungen","pck"].includes(u))u="Pck";
+  return{n,u};
+}
+function sum(a,b){
+  const x=amount(a),y=amount(b);if(!x||!y)return null;
+  if(x.u!==y.u){
+    const f={kg:[1000,"g"],g:[1,"g"],l:[1000,"ml"],ml:[1,"ml"]},p=f[x.u],q=f[y.u];
+    if(!p||!q||p[1]!==q[1])return null;
+    x.n*=p[0];y.n*=q[0];x.u=p[1];
+  }
+  const n=String(Math.round((x.n+y.n)*1000)/1000).replace(".",lang==="de"?",":".");
+  return`${n} ${x.u}`;
+}
+function addItem(name,qty,cat){
+  for(const[id,i]of Object.entries(items)){
+    if(i.store!==store||i.done||norm(i.name)!==norm(name))continue;
+    const total=sum(i.qty,qty);
+    if(total){items[id]={...i,qty:total};save(id,items[id]);return}
+  }
+  const id=uid();items[id]={name,qty,cat,store,done:false,t:Date.now()};save(id,items[id]);
+}
+function fill(){const v=$("cat").value;$("cat").replaceChildren(...cfg.cats.map(c=>new Option(cname(c),c.id)));$("cat").value=has(v)?v:"Sonstiges"}
+function render(){
+  if(!cfg.stores.includes(store))store=cfg.stores[0];
+  document.documentElement.lang=lang;
+  $("title").textContent=t("title");$("name").placeholder=t("ph");$("add").setAttribute("aria-label",t("add"));$("qty").placeholder=t("qty");$("mic").textContent=t(listening?"stop":"mic");$("recipe").textContent=t("recipe");$("clear").textContent=t("clear");$("status").textContent=t(state);
+  fill();
+  $("tabs").replaceChildren(...cfg.stores.map(s=>{
+    const open=Object.values(items).filter(i=>i.store===s&&!i.done).length;
+    const b=el("button",open?`${s} (${open})`:s);
+    b.setAttribute("aria-pressed",s===store);b.onclick=()=>{store=s;render()};return b}));
+  const mine=Object.entries(items).filter(([,i])=>i.store===store).sort((a,b)=>!!a[1].done-!!b[1].done||a[1].t-b[1].t);
+  const out=[];
+  for(const c of sorted(store)){
+    const group=mine.filter(([,i])=>(has(i.cat)?i.cat:"Sonstiges")===c.id);
+    if(!group.length)continue;
+    const ul=el("ul");
+    for(const[id,i]of group){
+      const li=el("li"),l=el("label"),box=el("input"),x=el("button","✕");
+      box.type="checkbox";box.checked=!!i.done;box.onchange=()=>save(id,{...i,done:box.checked});
+      if(i.done)li.className="done";
+      x.setAttribute("aria-label",t("del"));x.onclick=()=>save(id,null);
+      l.append(box,el("span",i.qty?`${i.qty} · ${i.name}`:i.name));li.append(l,x);ul.append(li);
+    }
+    out.push(el("h2",cname(c)),ul);
+  }
+  $("list").replaceChildren(...(out.length?out:[el("p",t("empty"))]));
+}
+function cache(){try{localStorage.setItem("liste",JSON.stringify({items,learned,cfg}))}catch(e){}}
+const failed=()=>{state="fail";render()};
+async function save(id,item){
+  if(db){try{const d=db.doc("items/"+id);await(item?d.set(item):d.delete())}catch(e){failed()}}
+  else{if(item)items[id]=item;else delete items[id];cache();render()}
+}
+function config(change){
+  if(!ready)return;
+  const next=JSON.parse(JSON.stringify(cfg));change(next);cfg=next;
+  if(db)db.doc("config/main").set(next).catch(failed);else cache();
+  render();settings();
+}
+function delButton(action){const b=el("button",t("del"));b.onclick=()=>{if(b.dataset.sure)action();else{b.dataset.sure=1;b.textContent=t("sure")}};return b}
+function adder(label,action){const r=el("div"),i=el("input"),b=el("button","＋");r.className="row";i.placeholder=label;i.maxLength=30;b.onclick=()=>{const v=i.value.trim();if(v)action(v)};r.append(i,b);return r}
+const open=new Set(["look"]);
+function card(key,title,hint,...body){
+  const d=el("details"),h=el("summary"),w=el("div");d.className="card";d.open=open.has(key);
+  d.ontoggle=()=>{d.open?open.add(key):open.delete(key)};
+  h.append(el("strong",title),el("small",hint));w.append(...body);d.append(h,w);return d;
+}
+function chips(options,current,pick,cls){
+  const w=el("div");w.className=cls||"seg";
+  for(const[v,n,color]of options){
+    const b=el("button",n);b.type="button";b.setAttribute("aria-pressed",v===current);
+    if(color)b.style.setProperty("--dot",color);
+    b.onclick=()=>{pick(v);settings()};w.append(b);
+  }
+  return w;
+}
+function settings(){
+  const de=lang==="de",L=(d,e)=>de?d:e;
+  if(!cfg.stores.includes(way))way=cfg.stores[0];
+  const look=card("look",L("Darstellung","Appearance"),L("Modus, Farbe, Sprache","Mode, colour, language"),
+    el("h3",L("Modus","Mode")),chips([["light",L("Hell","Light")],["dark",L("Dunkel","Dark")],["auto","Auto"]],mode,v=>{mode=v;theme()}),
+    el("h3",L("Helles Design","Light design")),chips([["nordic","Nordic","#2563a8"],["japandi","Japandi","#1f844a"],["terra","Terracotta","#b0512f"],["lavender","Lavender","#6b4fc0"]],skin,v=>{skin=v;theme()},"swatches"),
+    el("h3",L("Sprache","Language")),chips([["de","Deutsch"],["en","English"]],lang,v=>{lang=v;try{localStorage.setItem("lang",v)}catch(e){}render()}));
+  const stores=cfg.stores.map(x=>{
+    const r=el("div"),n=Object.values(items).filter(i=>i.store===x).length;r.className="line";
+    r.append(el("span",`${x} · ${n}`),delButton(()=>{
+      if(n){state="used";render();return}
+      if(cfg.stores.length>1)config(c=>c.stores=c.stores.filter(y=>y!==x))}));
+    return r;
+  });
+  const cats=cfg.cats.map((cat,n)=>{
+    const d=el("details"),name=el("input"),kw=el("textarea");d.className="sub";d.open=open.has(cat.id);
+    d.ontoggle=()=>{d.open?open.add(cat.id):open.delete(cat.id)};
+    name.value=cname(cat);name.onchange=()=>{const v=name.value.trim();if(v)config(c=>c.cats[n][lang]=v)};
+    kw.value=cat.kw;kw.placeholder=t("kw");kw.rows=4;kw.onchange=()=>config(c=>c.cats[n].kw=kw.value);
+    d.append(el("summary",cname(cat)),name,kw);
+    if(cat.id!=="Sonstiges")d.append(delButton(()=>config(c=>c.cats.splice(n,1))));
+    return d;
+  });
+  const list=sorted(way),route=list.map((c,n)=>{
+    const r=el("div");r.className="line";const num=el("b",String(n+1));r.append(num,el("span",cname(c)));
+    for(const[icon,d]of[["↑",-1],["↓",1]]){
+      const b=el("button",icon);b.disabled=!list[n+d];b.setAttribute("aria-label",`${cname(c)} ${icon}`);
+      b.onclick=()=>config(x=>{const ids=list.map(v=>v.id);[ids[n],ids[n+d]]=[ids[n+d],ids[n]];x.order={...x.order,[way]:ids}});
+      r.append(b);
+    }
+    return r;
+  });
+  $("settings").replaceChildren(look,
+    card("stores",t("stores"),cfg.stores.join(", "),...stores,adder(t("ns"),v=>{if(!cfg.stores.includes(v))config(c=>c.stores.push(v))})),
+    card("cats",t("cats"),`${cfg.cats.length}`,...cats,adder(t("nc"),v=>config(c=>c.cats.splice(c.cats.length-1,0,{id:uid(),de:v,en:v,kw:""})))),
+    card("route",t("order"),way,chips(cfg.stores.map(x=>[x,x]),way,v=>way=v),...route));
+}
+$("gear").onclick=()=>{const o=$("settings").hidden;if(o)settings();$("settings").hidden=!o;document.body.classList.toggle("cfg",o);$("gear").innerHTML=o?'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>':'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>'};
+$("name").oninput=()=>{if(!manual)$("cat").value=guess($("name").value)};
+$("cat").onchange=()=>manual=true;
+$("form").onsubmit=e=>{
+  e.preventDefault();
+  const parts=$("name").value.split(/,(?!\d)|\s+und\s+|\s+and\s+/).map(x=>x.trim().replace(/[.!]$/,"")).filter(Boolean);
+  for(const part of parts){
+    const m=part.match(/^(\d+(?:[.,]\d+)?\s*(?:(?:x|×|g|kg|ml|l|liter|packungen|packung|stück)(?=\s))?)\s+(.+)$/i);
+    const z=!m&&part.match(/^(.+?)\s+(\d+(?:[.,]\d+)?\s*(?:x|×|g|kg|ml|l|liter|packungen|packung|stück))$/i);
+    let typed=$("qty").value.trim();if(typed&&$("unit").value&&!/[a-z×]/i.test(typed))typed+=" "+$("unit").value;
+    const name=m?m[2]:z?z[1]:part,qty=typed||(m?m[1].trim():z?z[2]:""),one=parts.length===1;
+    const cat=one&&manual?$("cat").value:guess(name);
+    if(one&&manual){
+      const key=norm(name);learned[key]=cat;
+      if(db)db.doc("learned/"+encodeURIComponent(key).replace(/\./g,"%2E")).set({key,cat}).catch(failed);else cache();
+    }
+    addItem(name,qty,cat);
+  }
+  $("name").value=$("qty").value=$("unit").value="";$("cat").value="Sonstiges";manual=false;
+};
+$("mic").onclick=()=>{
+  if(!dict){$("name").focus();$("status").textContent=t("keys");return}
+  if(listening)dict.stop();else dict.start().catch(()=>{dict=null;$("status").textContent=t("keys")});
+};
+async function shrink(f){
+  const img=await createImageBitmap(f),k=Math.min(1,1600/Math.max(img.width,img.height)),cv=el("canvas");
+  cv.width=img.width*k;cv.height=img.height*k;cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
+  return new Promise(r=>cv.toBlob(r,"image/jpeg",.85));
+}
+async function recipe(text,file,box){
+  box.replaceChildren(el("p",t("busy")));
+  try{
+    const res=await sample.json(`Extract the shopping items from the recipe or shopping list ${file?"in the photo":"below"}. Reply only with JSON {"items":[{"name":"","qty":"short amount or empty","cat":"category id"}]}. Names in ${lang==="de"?"German":"English"}. Category ids: ${JSON.stringify(cfg.cats.map(c=>({id:c.id,name:cname(c)})))}\n${text}`,file?{images:[await shrink(file)]}:{});
+    const rows=(res.items||[]).filter(x=>x.name).map(x=>{const l=el("label"),c=el("input");c.type="checkbox";c.checked=true;l.append(c,el("span",`${x.qty||""} ${x.name}`.trim()));return{l,c,x}});
+    if(!rows.length)throw 0;
+    const take=el("button",t("take"));
+    take.onclick=()=>{for(const{c,x}of rows)if(c.checked)addItem(String(x.name).slice(0,60),String(x.qty||"").slice(0,12),has(x.cat)?x.cat:guess(String(x.name)));$("panel").hidden=true};
+    box.replaceChildren(...rows.map(v=>v.l),take);
+    if(res.skipped&&res.skipped.length)box.append(el("p",t("skip")+res.skipped.join(", ")));
+  }catch(e){box.replaceChildren(el("p",t("nophoto")))}
+}
+$("recipe").onclick=()=>{
+  if(!$("panel").hidden){$("panel").hidden=true;return}
+  const area=el("textarea"),go=el("button",t("read")),shot=el("button",t("shot")),file=el("input"),box=el("div"),row=el("div");
+  area.rows=4;area.placeholder=t("paste");file.type="file";file.accept="image/*";file.hidden=true;row.className="row";
+  go.onclick=()=>{if(area.value.trim())recipe(area.value.slice(0,6000),null,box)};
+  shot.hidden=$("photo").hidden;shot.onclick=()=>file.click();file.onchange=()=>{if(file.files[0])recipe("",file.files[0],box)};
+  row.append(go,shot);$("panel").replaceChildren(area,row,file,box);$("panel").hidden=false;
+};
+$("clear").onclick=()=>{for(const[id,i]of Object.entries(items))if(i.store===store&&i.done)save(id,null)};
+$("photo").onclick=()=>$("file").click();
+$("file").onchange=async()=>{
+  const f=$("file").files[0];if(!f)return;
+  $("photo").disabled=true;$("status").textContent=t("busy");
+  try{
+    const img=await createImageBitmap(f),k=Math.min(1,1024/Math.max(img.width,img.height)),cv=el("canvas");
+    cv.width=img.width*k;cv.height=img.height*k;cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
+    const blob=await new Promise(r=>cv.toBlob(r,"image/jpeg",.85));
+    const res=await sample.json(`Identify the grocery or drugstore product in the photo. Reply only with JSON {"name":"short product name in ${lang==="de"?"German":"English"}, empty if unclear","cat":"one id"}. Category ids: ${JSON.stringify(cfg.cats.map(c=>({id:c.id,name:cname(c)})))}`,{images:[blob]});
+    if(!res.name)throw 0;
+    $("name").value=String(res.name).slice(0,60);$("cat").value=has(res.cat)?res.cat:guess($("name").value);
+    $("status").textContent=t("check");
+  }catch(e){$("status").textContent=t("nophoto")}
+  $("photo").disabled=false;$("file").value="";
+};
+let skin="nordic",mode="auto";
+try{const s=localStorage.getItem("skin"),m=localStorage.getItem("mode");if(s==="night")mode="dark";else if(s!==null){skin=s||"japandi";mode="light"}if(m)mode=m}catch(e){}
+const system=matchMedia("(prefers-color-scheme: dark)");
+function theme(){
+  const host=document.documentElement.dataset.theme,sysDark=host?host==="dark":system.matches;
+  document.body.dataset.skin=mode==="dark"||(mode==="auto"&&sysDark)?"night":skin;
+  try{localStorage.setItem("skin",skin);localStorage.setItem("mode",mode)}catch(e){}
+}
+system.addEventListener("change",theme);
+new MutationObserver(theme).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+theme();
+render();
+(async()=>{
+  try{db=window.claude?await window.claude.use("db"):null}catch(e){db=null}
+  if(db){
+    db.collection("items").onSnapshot(s=>{items={};s.docs.forEach(d=>items[d.id]=d.data());if(state!=="fail")state="sync";render()},failed);
+    db.collection("learned").onSnapshot(s=>s.docs.forEach(d=>{const v=d.data();learned[v.key]=v.cat}),()=>{});
+    db.collection("config").onSnapshot(s=>{const d=s.docs.find(x=>x.id==="main");if(d){cfg=JSON.parse(JSON.stringify(d.data()));render()}if(d||!s.metadata.fromCache)ready=true},failed);
+  }else{
+    try{const c=JSON.parse(localStorage.getItem("liste"));if(c){items=c.items||{};learned=c.learned||{};cfg=c.cfg||cfg}}catch(e){}
+    ready=true;render();
+  }
+  $("add").disabled=false;
+  try{sample=window.claude?await window.claude.use("sample"):null;if(sample){$("recipe").hidden=false;if((await sample.limits()).images)$("photo").hidden=false}}catch(e){}
+  try{dict=window.claude?await window.claude.use("dictation"):null;if(dict){
+    dict.onFinal(({text})=>{$("name").value=($("name").value+" "+text).trim();$("cat").value=guess($("name").value)});
+    dict.onState(({state:x})=>{listening=x==="listening";$("mic").textContent=t(listening?"stop":"mic")});
+  }}catch(e){}
+})();
+</script>
+</body>
+</html>
